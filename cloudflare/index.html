@@ -63,7 +63,9 @@ tr:last-child td{border-bottom:0}
 .tag{display:inline-block;font-size:.75rem;background:var(--cat-bg,var(--soft));border:1px solid var(--cat-color,var(--line));color:#423a30;border-radius:999px;padding:2px 7px;margin-right:6px}
 .event-meta{font-size:.85rem;color:var(--muted);margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
 .announcement{border:1px solid var(--line);border-radius:11px;padding:8px 10px;margin:6px 0}
-.announcement h3{margin:0 0 3px;font-size:1.05rem}
+.announcement-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:3px}
+.announcement h3{flex:1;min-width:0;margin:0;font-size:1.05rem;overflow-wrap:anywhere}
+.announcement-category{flex:0 0 auto;margin:0;white-space:nowrap}
 .announcement-content{font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .empty{color:var(--muted);padding:16px 0}
 .admin-panel,.login-box{display:none}
@@ -415,9 +417,8 @@ function renderNotices(){
     .sort((a,b)=>(Number(a.sort_order??999999)-Number(b.sort_order??999999))||a.start_date.localeCompare(b.start_date));
   $("announcements").innerHTML=active.length?active.map(x=>`
     <article class="announcement">
-      <h3>${esc(x.title)}</h3>
+      <div class="announcement-heading"><h3>${esc(x.title)}</h3>${x.category?`<span class="tag announcement-category" ${categoryStyle(x.category)}>${esc(x.category)}</span>`:""}</div>
       ${range(x.start_time,x.end_time)||x.location?`<div class="event-meta">${esc([range(x.start_time,x.end_time),x.location].filter(Boolean).join("　·　"))}</div>`:""}
-      ${x.category?`<div style="margin:7px 0"><span class="tag" ${categoryStyle(x.category)}>${esc(x.category)}</span></div>`:""}
       ${x.content?`<div class="announcement-content">${esc(x.content)}</div>`:""}
     </article>`).join(""):'<div class="empty">目前沒有特別通告。</div>';
   renderNoticeAdmin();
