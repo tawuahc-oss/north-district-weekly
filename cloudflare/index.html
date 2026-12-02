@@ -264,7 +264,9 @@ footer{text-align:center;color:var(--muted);font-size:.78rem;padding:18px}
       </div>
     </form>
     </details>
-    <details id="noticeRecords" class="admin-section"><summary>現有特別通告</summary><div id="announcementAdminList"></div></details>
+    <details id="noticeRecords" class="admin-section"><summary>現有特別通告</summary><div id="announcementAdminList"></div>
+      <details id="expiredNoticeRecords" class="admin-section"><summary>已過期特別通告</summary><div id="expiredAnnouncementList"></div></details>
+    </details>
   </section>
 </section>
 
@@ -499,7 +501,7 @@ function applySession(value){
   $("loginBtn").setAttribute("aria-label",isAdmin?"管理員已登入":"管理員登入");
   $("loginBtn").title=isAdmin?"管理員已登入":"管理員登入";
   if(!isAdmin){
-    $("weeklyAdminList").replaceChildren();$("announcementAdminList").replaceChildren();
+    $("weeklyAdminList").replaceChildren();$("announcementAdminList").replaceChildren();$("expiredAnnouncementList").replaceChildren();
     if(noticeSortable){noticeSortable.destroy();noticeSortable=null;}
     resetW();resetA();$("categoryEditor").reset();
   }
@@ -524,9 +526,16 @@ function renderNoticeAdmin(){
   if(!$("adminPanel").classList.contains("open"))return;
   if(noticeSortable){noticeSortable.destroy();noticeSortable=null;}
   const ordered=[...notices].sort((a,b)=>(Number(a.sort_order??999999)-Number(b.sort_order??999999))||a.start_date.localeCompare(b.start_date));
-  $("announcementAdminList").innerHTML=`<div class="muted" style="margin:5px 0 8px">按住左側拖曳圖示即可調整顯示次序；放開後會自動儲存。</div>`+ordered.map(x=>`
+  const today=hongKongToday();
+  const active=ordered.filter(x=>(x.end_date||x.start_date)>=today);
+  const expired=ordered.filter(x=>(x.end_date||x.start_date)<today);
+  $("announcementAdminList").innerHTML=`<div class="muted" style="margin:5px 0 8px">按住左側拖曳圖示即可調整顯示次序；放開後會自動儲存。</div>`+active.map(x=>`
     <div class="admin-list-item" data-notice-id="${esc(x.id)}"><div style="display:flex;align-items:flex-start;min-width:0"><span class="drag-handle" title="拖曳以排序" aria-label="拖曳以排序">⠿</span><div><strong>${esc(x.title)}</strong><div class="muted">${esc(x.start_date)} ${esc(x.location)}</div><div class="muted">${x.publish_date?esc(x.publish_date)+(x.publish_date>hongKongToday()?" 待發布":" 已發布"):"即時發布"}</div></div></div>
     <div class="small-actions"><button type="button" data-ea="${esc(x.id)}">編輯</button><button type="button" class="danger" data-da="${esc(x.id)}">刪除</button></div></div>`).join("");
+  $("expiredNoticeRecords").querySelector("summary").textContent=`已過期特別通告（${expired.length}）`;
+  $("expiredAnnouncementList").innerHTML=expired.map(x=>`
+    <div class="admin-list-item"><div><strong>${esc(x.title)}</strong><div class="muted">${esc(x.start_date)}${x.end_date?" 至 "+esc(x.end_date):""} ${esc(x.location)}</div></div>
+    <div class="small-actions"><button type="button" data-ea="${esc(x.id)}">編輯</button><button type="button" class="danger" data-da="${esc(x.id)}">刪除</button></div></div>`).join("")||`<div class="muted">沒有已過期通告。</div>`;
   const list=$("announcementAdminList");
   if(window.Sortable){
     noticeSortable=Sortable.create(list,{animation:160,handle:".drag-handle",draggable:".admin-list-item",ghostClass:"sortable-ghost",chosenClass:"sortable-chosen",onEnd:saveNoticeOrder});
@@ -598,7 +607,7 @@ $("weeklyAdminList").onclick=async e=>{
   }
 };
 
-$("announcementAdminList").onclick=async e=>{
+$("noticeRecords").onclick=async e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.ea){
     const x=notices.find(a=>String(a.id)===b.dataset.ea);if(!x)return;
